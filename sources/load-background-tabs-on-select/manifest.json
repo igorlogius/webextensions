@@ -16,6 +16,9 @@
   "browser_action": {
     "default_area": "navbar"
   },
+  "commands": {
+    "_execute_browser_action": {}
+  },
   "icons": {
     "32": "icon.svg",
     "64": "icon.svg",
