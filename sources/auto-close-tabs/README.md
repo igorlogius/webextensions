@@ -55,6 +55,10 @@ The two options can be combined. For example, "No container" together with "Any 
 - A banner reminds you of unsaved changes, and "Discard changes" restores the last saved state.
 - Use "Export config" and "Import config" to back up your settings or move them to another profile as a JSON file. An imported config is not active until you click "Save changes". Bookmark folders are specific to a profile, so a folder that does not exist is replaced by the default folder.
 
+**Note on external protocols (osu://, steam://, mailto: ...)**
+
+Rules can only match the URL a tab actually has. Links that Firefox hands over to another application, such as `osu://b/123456`, never load in the tab: the tab closes again or stays on `about:blank` (or on its previous page). A rule for the external URL therefore matches nothing, even if the pattern is correct. The "Matches none of your open tabs" hint under the URL field shows this. To close such leftover tabs, match what the tab really shows, for example `^about:blank$`, but be aware that this matches every blank tab.
+
 **Examples**
 
 - Close any tab that has been idle for 2 hours, and save it as a bookmark:
@@ -73,7 +77,3 @@ The two options can be combined. For example, "No container" together with "Any 
 - storage: store your settings locally.
 
 The add-on does not collect or transmit any data. All settings stay in your browser. It also runs in private windows, so tabs closed there are bookmarked like any other tab unless the rule says "Don't save".
-
-**Links**
-
-Source code and issue tracker: https://github.com/igorlogius/webextensions/tree/main/sources/auto-close-tabs
