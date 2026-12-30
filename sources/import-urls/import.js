@@ -2,12 +2,14 @@
 
 import { recGetFolders } from "./bookmarks.js";
 import { sleep } from "./utils.js";
+import { fetchTitles } from "./titles.js";
 
 const DEFAULT_REGEX =
   "https?:\\/\\/(www\\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\\.[a-zA-Z][a-zA-Z0-9]{0,5}\\b[-a-zA-Z0-9@:%_+\\.~#?&//=]*";
 
 const requiredPermissionB = { permissions: ["bookmarks"] };
 const requiredPermissionA = { permissions: ["clipboardRead"] };
+const requiredPermissionT = { origins: ["<all_urls>"] };
 
 // Elements
 const rawtext = document.getElementById("rawtext");
@@ -47,6 +49,9 @@ const bookmarkrow = document.getElementById("bookmarkrow");
 const permissionrow = document.getElementById("permissionrow");
 const reqBMPer = document.getElementById("reqBookmarkPermission");
 const actionstatus = document.getElementById("actionstatus");
+const fetchTitlesBox = document.getElementById("fetchTitles");
+const titlesrow = document.getElementById("titlesrow");
+let addingBookmarks = false;
 
 // State: `entries` preserves every match in extraction order (with duplicates).
 // `deselectedIds` tracks which entries the user has unchecked.
@@ -128,7 +133,8 @@ function updateCounts() {
   const selectedCount = visible.filter((e) => !deselectedIds.has(e.id)).length;
   countbadge.textContent = `${selectedCount} of ${visible.length} selected`;
   urlsopen.disabled = selectedCount === 0;
-  addbookmarksbtn.disabled = selectedCount === 0 || folders.value === "";
+  addbookmarksbtn.disabled =
+    addingBookmarks || selectedCount === 0 || folders.value === "";
 }
 
 function syncStepAvailability() {
@@ -272,6 +278,7 @@ async function initFolderSelect() {
   folders.innerHTML = '<option value="">Bookmark folder&hellip;</option>';
   folders.disabled = false;
   bookmarkrow.style.display = "";
+  titlesrow.style.display = "";
   permissionrow.style.display = "none";
 
   const nodes = await browser.bookmarks.getTree();
@@ -296,19 +303,62 @@ folders.addEventListener("change", () => {
   updateCounts();
 });
 
+fetchTitlesBox.addEventListener("change", async () => {
+  // must be requested directly from the user action
+  if (
+    fetchTitlesBox.checked &&
+    !(await browser.permissions.request(requiredPermissionT))
+  ) {
+    fetchTitlesBox.checked = false;
+    showStatus(actionstatus, "error", "Website access not granted.");
+  }
+  browser.storage.local.set({ fetchTitles: fetchTitlesBox.checked });
+});
+
 addbookmarksbtn.addEventListener("click", async () => {
   const urls = selectedUrls();
-  if (folders.value === "" || urls.length === 0) return;
-  for (const url of urls) {
-    await browser.bookmarks.create({ parentId: folders.value, url });
-  }
-  showStatus(
-    actionstatus,
-    "success",
-    `Added ${urls.length} bookmark${urls.length === 1 ? "" : "s"}.`,
-  );
-  folders.value = "";
+  const parentId = folders.value;
+  if (parentId === "" || urls.length === 0) return;
+
+  addingBookmarks = true;
   updateCounts();
+  try {
+    let titles = [];
+    const useTitles =
+      fetchTitlesBox.checked &&
+      (await browser.permissions.contains(requiredPermissionT));
+    if (useTitles) {
+      showStatus(actionstatus, "info", `Fetching titles: 0 of ${urls.length}`);
+      titles = await fetchTitles(urls, (done, total) =>
+        showStatus(
+          actionstatus,
+          "info",
+          `Fetching titles: ${done} of ${total}`,
+        ),
+      );
+    }
+
+    for (const [i, url] of urls.entries()) {
+      const bookmark = { parentId, url };
+      if (titles[i]) bookmark.title = titles[i];
+      await browser.bookmarks.create(bookmark);
+    }
+
+    const missing = useTitles ? titles.filter((t) => !t).length : 0;
+    const note = missing > 0 ? ` (${missing} without a title)` : "";
+    showStatus(
+      actionstatus,
+      "success",
+      `Added ${urls.length} bookmark${urls.length === 1 ? "" : "s"}${note}.`,
+    );
+    folders.value = "";
+  } catch (e) {
+    console.error(e);
+    showStatus(actionstatus, "error", "Could not add all bookmarks.");
+  } finally {
+    addingBookmarks = false;
+    updateCounts();
+  }
 });
 
 // --- Step 3: open tabs (optionally as a tab group) ---
@@ -456,6 +506,13 @@ async function onLoad() {
   if (await browser.permissions.contains(requiredPermissionB)) {
     await initFolderSelect();
   }
+
+  const { fetchTitles: wantsTitles } =
+    await browser.storage.local.get("fetchTitles");
+  // the permission may have been revoked in the add-on manager
+  fetchTitlesBox.checked =
+    wantsTitles === true &&
+    (await browser.permissions.contains(requiredPermissionT));
 
   const persistedFields = [
     "extractregex",
