@@ -356,6 +356,16 @@
       .field-inline input[type="checkbox"] {
         width: auto;
       }
+
+      #titlesrow {
+        margin: 10px 0 0;
+      }
+      .title-option {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 8px;
+      }
     </style>
   </head>
   <body>
@@ -493,12 +503,39 @@
             Add to bookmarks
           </button>
         </div>
-        <div class="row" id="titlesrow" style="display: none">
-          <label class="field-inline"
-            ><input type="checkbox" id="fetchTitles" /> fetch page titles (needs
-            access to websites)</label
-          >
-        </div>
+        <fieldset id="titlesrow" style="display: none">
+          <legend>Bookmark titles</legend>
+          <label class="title-option">
+            <input type="radio" name="titlemode" value="none" checked />
+            <span
+              ><b>Use the address</b><br /><small
+                >Fastest. The bookmark is named after its URL. No extra access
+                needed.</small
+              ></span
+            >
+          </label>
+          <label class="title-option">
+            <input type="radio" name="titlemode" value="download" />
+            <span
+              ><b>Download titles</b><br /><small
+                >Quick. Reads each page without your cookies and without running
+                scripts. Some sites (e.g. Reddit) then give a generic title or
+                none.</small
+              ></span
+            >
+          </label>
+          <label class="title-option">
+            <input type="radio" name="titlemode" value="tab" />
+            <span
+              ><b>Load pages in background tabs</b><br /><small
+                >Slower, but works on more sites. Each page opens in a tab,
+                which closes again by itself. Scripts run, your cookies and
+                logins apply, and the pages appear in your history.</small
+              ></span
+            >
+          </label>
+          <small>The last two options need access to websites.</small>
+        </fieldset>
         <div class="row" id="permissionrow">
           <span class="permission-hint"
             >Bookmarking needs an extra permission.</span

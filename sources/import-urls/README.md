@@ -44,7 +44,13 @@ Tab groups need a Firefox version that supports them. The option is disabled oth
 
 Choose a bookmark folder and click "Add to bookmarks" to create one bookmark for each selected address in that folder. The list shows all of your folders, with subfolders indented. When it is done, the folder choice is reset so that you do not add the same addresses twice by accident.
 
-Switch on **fetch page titles** to name each bookmark after its page. The add-on then requests every selected address to read its title, without sending your cookies. This takes a moment for long lists, so keep the importer tab open. If no title can be read, for example on pages that require a login, the bookmark is created without one.
+Under **Bookmark titles** you choose how the bookmarks are named:
+
+- **Use the address** (default): fastest, the bookmark is named after its URL.
+- **Download titles**: quick, reads each page without your cookies and without running scripts. Some sites then give a generic title or none.
+- **Load pages in background tabs**: slower, but works on more sites. Each page opens in a tab, which closes again by itself. Scripts run, your cookies and logins apply, and the pages appear in your history. Links to files may start a download.
+
+Keep the importer tab open until the bookmarks have been added. If no title is found, the bookmark is created without one.
 
 Bookmarks need an extra permission that is only requested on demand. Click "Enable bookmarks" and allow it in the Firefox prompt. After that, the folder list appears right away and on every later visit.
 
@@ -54,6 +60,6 @@ Bookmarks need an extra permission that is only requested on demand. Click "Enab
 - tabGroups: put the new tabs into tab groups.
 - bookmarks (optional): only requested when you click "Enable bookmarks".
 - clipboardRead (optional): only requested when you click "Paste from clipboard".
-- access to all websites (optional): only requested when you switch on "fetch page titles".
+- access to all websites (optional): only requested when you choose to download titles or load pages for them.
 
-The add-on does not collect any data. The text you provide stays in the page and is never saved. Only if "fetch page titles" is on, the selected addresses are requested from their websites (for YouTube, from YouTube's title service).
+The add-on does not collect any data. The text you provide stays in the page and is never saved. Only if you choose one of the two title options, the selected addresses are requested from their websites (when downloading YouTube titles, from YouTube's title service).

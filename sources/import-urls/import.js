@@ -49,7 +49,10 @@ const bookmarkrow = document.getElementById("bookmarkrow");
 const permissionrow = document.getElementById("permissionrow");
 const reqBMPer = document.getElementById("reqBookmarkPermission");
 const actionstatus = document.getElementById("actionstatus");
-const fetchTitlesBox = document.getElementById("fetchTitles");
+const titleRadios = [...document.querySelectorAll('input[name="titlemode"]')];
+const titleMode = () => titleRadios.find((r) => r.checked).value;
+const setTitleMode = (mode) =>
+  titleRadios.forEach((r) => (r.checked = r.value === mode));
 const titlesrow = document.getElementById("titlesrow");
 let addingBookmarks = false;
 
@@ -303,17 +306,19 @@ folders.addEventListener("change", () => {
   updateCounts();
 });
 
-fetchTitlesBox.addEventListener("change", async () => {
-  // must be requested directly from the user action
-  if (
-    fetchTitlesBox.checked &&
-    !(await browser.permissions.request(requiredPermissionT))
-  ) {
-    fetchTitlesBox.checked = false;
-    showStatus(actionstatus, "error", "Website access not granted.");
-  }
-  browser.storage.local.set({ fetchTitles: fetchTitlesBox.checked });
-});
+for (const radio of titleRadios) {
+  radio.addEventListener("change", async () => {
+    // must be requested directly from the user action
+    if (
+      radio.value !== "none" &&
+      !(await browser.permissions.request(requiredPermissionT))
+    ) {
+      setTitleMode("none");
+      showStatus(actionstatus, "error", "Website access not granted.");
+    }
+    browser.storage.local.set({ titleMode: titleMode() });
+  });
+}
 
 addbookmarksbtn.addEventListener("click", async () => {
   const urls = selectedUrls();
@@ -324,18 +329,19 @@ addbookmarksbtn.addEventListener("click", async () => {
   updateCounts();
   try {
     let titles = [];
+    const mode = titleMode();
     const useTitles =
-      fetchTitlesBox.checked &&
+      mode !== "none" &&
       (await browser.permissions.contains(requiredPermissionT));
     if (useTitles) {
-      showStatus(actionstatus, "info", `Fetching titles: 0 of ${urls.length}`);
-      titles = await fetchTitles(urls, (done, total) =>
+      const progress = (done, total) =>
         showStatus(
           actionstatus,
           "info",
-          `Fetching titles: ${done} of ${total}`,
-        ),
-      );
+          `Getting titles: ${done} of ${total}. Keep this tab open.`,
+        );
+      progress(0, urls.length);
+      titles = await fetchTitles(urls, mode, progress);
     }
 
     for (const [i, url] of urls.entries()) {
@@ -507,12 +513,17 @@ async function onLoad() {
     await initFolderSelect();
   }
 
-  const { fetchTitles: wantsTitles } =
-    await browser.storage.local.get("fetchTitles");
+  const titlePrefs = await browser.storage.local.get([
+    "titleMode",
+    "fetchTitles",
+  ]);
+  // "fetchTitles" is the checkbox of version 1.2.0
+  const wanted =
+    titlePrefs.titleMode || (titlePrefs.fetchTitles ? "download" : "none");
   // the permission may have been revoked in the add-on manager
-  fetchTitlesBox.checked =
-    wantsTitles === true &&
-    (await browser.permissions.contains(requiredPermissionT));
+  if (await browser.permissions.contains(requiredPermissionT)) {
+    setTitleMode(wanted);
+  }
 
   const persistedFields = [
     "extractregex",
